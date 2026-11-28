@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Remote Button Labels</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column on phones; remote picture beside the editor on wide screens. */
+:root {
+  --bg: #f3f5f7; --panel: #ffffff; --ink: #14181d; --muted: #5d6874;
+  --line: #d5dbe1; --accent: #1764d1; --accent-ink: #ffffff; --warn: #b42318;
+  --remote: #f7f8f9; --remote-edge: #c9ced4; --remote-btn: #e4e7ea; --remote-btn-ink: #2a2f35; --remote-dark: #2a2f35; --remote-dark-ink: #f2f4f6; --remote-blue: #3d8fdc; --pick: #ffb020;
+  --paper: #ffffff; --paper-ink: #000000;
+  --f-display: "Space Grotesk", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111418; --panel: #1a1f25; --ink: #e8ecf0; --muted: #9aa5b1; --line: #2e353d;
+  --accent: #5a9cff; --accent-ink: #0b1220; --warn: #ff7a6b;
+  --remote: #e9ecef; --remote-edge: #8b939c; --remote-btn: #d6dadf; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #111418; --panel: #1a1f25; --ink: #e8ecf0; --muted: #9aa5b1; --line: #2e353d;
+  --accent: #5a9cff; --accent-ink: #0b1220; --warn: #ff7a6b;
+  --remote: #e9ecef; --remote-edge: #8b939c; --remote-btn: #d6dadf; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 48px; }
+h1, h2 { font-family: var(--f-display); margin: 0; text-wrap: balance }
+h1 { font-size: 1.5rem } h2 { font-size: 1.1rem }
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between }
+.status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.pill { font-size: .8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel) }
+.pill.on { color: var(--accent); border-color: var(--accent) }
+.grid { display: grid; gap: 16px; grid-template-columns: 1fr }
+@media (min-width: 760px) { .grid { grid-template-columns: 260px 1fr } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 12px; min-width: 0 }
+.remote-wrap { display: grid; justify-items: center; gap: 8px }
+#remote { width: 100%; max-width: 190px; height: auto; touch-action: manipulation }
+#remote .b { cursor: pointer }
+#remote .b .shape { fill: var(--remote-btn); stroke: transparent; stroke-width: .8 }
+#remote .b.dark .shape { fill: var(--remote-dark) }
+#remote .b.blue .shape { fill: var(--remote-blue) }
+#remote .b.dark .lbl, #remote .b.blue .lbl { fill: var(--remote-dark-ink) }
+#remote .b.has .shape { stroke: var(--accent); }
+#remote .b.sel .shape { stroke: var(--pick); stroke-width: 1.2 }
+#remote .b .lbl { fill: var(--remote-btn-ink); font: 600 3.1px var(--f-body); text-anchor: middle; dominant-baseline: central; pointer-events: none }
+#remote .b .q { fill: var(--accent) }
+.hint { color: var(--muted); font-size: .85rem; margin: 0 }
+button, select, input, textarea { font: inherit; color: inherit }
+button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; cursor: pointer }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden }
+.seg button { border: 0; border-radius: 0; padding: 6px 12px }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink) }
+label.f { display: grid; gap: 4px; font-size: .8rem; color: var(--muted) }
+input[type=number], select, textarea, input[type=text] { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0 }
+input[type=number] { width: 5.5em }
+textarea { width: 100%; resize: vertical }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px }
+.icons button { padding: 6px; aspect-ratio: 1; display: grid; place-items: center }
+.icons button[aria-pressed="true"] { border-color: var(--accent); outline: 2px solid var(--accent) }
+.icons svg { width: 24px; height: 24px; fill: currentColor }
+.check { display: flex; gap: 6px; align-items: center; font-size: .9rem }
+.labels { display: grid; gap: 10px; overflow-x: auto }
+.labels canvas { image-rendering: pixelated; background: var(--paper); border-radius: 4px; box-shadow: 0 0 0 1px var(--line); max-width: 100%; height: auto }
+.lab-row { display: grid; gap: 4px }
+.lab-row small { color: var(--muted); font-variant-numeric: tabular-nums }
+.warn { color: var(--warn); font-size: .85rem; margin: 0 }
+.queue { display: flex; flex-wrap: wrap; gap: 6px }
+.chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: .85rem }
+.chip button { padding: 0 8px; border-radius: 999px; line-height: 1.5 }
+#log { font-size: .85rem; color: var(--muted); margin: 0; min-height: 1.2em }
+details summary { cursor: pointer; color: var(--muted); font-size: .9rem }
+.empty { color: var(--muted); font-size: .9rem; margin: 0 }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Remote Button Labels</h1>
+      <p class="hint">Phomemo D30 · 12 mm print head · 203 dpi (8 dots per mm)</p>
+    </div>
+    <div class="status">
+      <span class="pill" id="btState">Printer not connected</span>
+      <button class="primary" id="connectBtn">Connect printer</button>
+    </div>
+  </header>
+  <p class="warn" id="btWarn" hidden></p>
+
+  <div class="grid">
+    <section class="card remote-wrap" aria-label="Remote layout">
+      <h2>1. Tap a button</h2>
+      <svg id="remote" viewBox="-1 -1 42 152" role="group" aria-label="onn Google TV remote"></svg>
+      <p class="hint">onn 4K Pro remote. Blue ring means a label is queued. "spare" buttons aren't mapped yet; tap one to design a label for it.</p>
+      <label class="f" for="remoteW" style="justify-self:stretch">Your remote's width, measured across the top (mm)
+        <input type="number" id="remoteW" min="30" max="60" step="0.5"></label>
+      <p class="hint">Button sizes are measured from your photo as proportions of the remote, then scaled by this one number. 40 mm is a guess until you measure yours.</p>
+    </section>
+
+    <div style="display:grid;gap:16px;min-width:0">
+      <section class="card" id="editor" aria-label="Edit label">
+        <div class="row" style="justify-content:space-between">
+          <h2 id="edTitle">2. Choose an icon or word</h2>
+          <div class="seg" role="group" aria-label="Content type">
+            <button id="kIcon" aria-pressed="true">Icon</button>
+            <button id="kText" aria-pressed="false">Word</button>
+            <button id="kBoth" aria-pressed="false">Both</button>
+            <button id="kPair" aria-pressed="false">Top + bottom</button>
+          </div>
+        </div>
+        <div id="iconBox" style="display:grid;gap:8px">
+          <div class="seg" id="slotSeg" role="group" aria-label="Which icon to set" hidden>
+            <button id="slot1" aria-pressed="true">Top icon</button><button id="slot2" aria-pressed="false">Bottom icon</button>
+          </div>
+          <div class="icons" id="icons"></div></div>
+        <div id="textBox" hidden>
+          <label class="f" for="txt">Word (use a new line for two lines)
+            <textarea id="txt" rows="2" maxlength="24" placeholder="PLEX"></textarea></label>
+        </div>
+        <div class="row">
+          <label class="f" for="w">Width mm<input type="number" id="w" min="4" max="40" step="0.5"></label>
+          <label class="f" for="h">Height mm<input type="number" id="h" min="4" max="40" step="0.5"></label>
+          <label class="f" for="shape">Shape
+            <select id="shape"><option value="circle">Circle</option><option value="pill">Pill</option><option value="rect">Rounded square</option><option value="domeTop">Rocker top half</option><option value="domeBottom">Rocker bottom half</option></select></label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="invert"> White on black</label>
+          <label class="check"><input type="checkbox" id="cut" checked> Cut line</label>
+          <label class="check"><input type="checkbox" id="inQueue" checked> Print this one</label>
+        </div>
+        <p class="hint" id="sizeNote">Sizes come from your remote width. Editing them here overrides that for this button.</p>
+      </section>
+
+      <section class="card" aria-label="Print">
+        <div class="row" style="justify-content:space-between">
+          <h2>3. Print</h2>
+          <div class="row">
+            <label class="f" for="len">Label
+              <select id="len">
+                <option value="40">12 × 40 mm</option><option value="30">12 × 30 mm</option>
+                <option value="50">12 × 50 mm</option><option value="22">12 × 22 mm</option>
+              </select></label>
+            <label class="f" for="copies">Copies<input type="number" id="copies" min="1" max="20" value="1"></label>
+          </div>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="stack" checked> Stack several on one label</label>
+          <label class="check"><input type="checkbox" id="flip"> Flip direction</label>
+        </div>
+        <div class="queue" id="queue"></div>
+        <div class="labels" id="labels"></div>
+        <p class="warn" id="fitWarn" hidden></p>
+        <div class="row">
+          <button class="primary" id="printBtn">Print labels</button>
+          <button id="testBtn">Print size test</button>
+        </div>
+        <p id="log" role="status"></p>
+        <details>
+          <summary>Printer settings</summary>
+          <div class="row" style="margin-top:8px">
+            <label class="f" for="chunk">Bytes per packet<input type="number" id="chunk" min="20" max="512" value="128"></label>
+            <label class="f" for="delay">Pause ms<input type="number" id="delay" min="0" max="200" value="20"></label>
+            <button id="allDevBtn">Connect (show all devices)</button>
+          </div>
+          <p class="hint">If prints come out garbled, lower bytes per packet to 20 and raise the pause.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+// Claude-style starburst: tapered rays of uneven length around a small hub
+function starburst(){
+  const L = [10.5, 8.6, 10, 9.2, 10.6, 8.4, 9.8, 10.4, 8.8, 10.2, 9, 9.6];
+  let d = "";
+  L.forEach((len, i) => {
+    const a = (i / L.length) * Math.PI * 2 + 0.13, ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca;
+    const b = 1.6, t = 0.95, p = (x, y) => (12 + x).toFixed(2) + " " + (12 + y).toFixed(2);
+    d += "M" + p(px*b, py*b) + "L" + p(ca*len + px*t, sa*len + py*t) + "L" + p(ca*(len+0.5), sa*(len+0.5)) + "L" + p(ca*len - px*t, sa*len - py*t) + "L" + p(-px*b, -py*b) + "Z";
+  });
+  return d + "M14.2 12a2.2 2.2 0 1 0-4.4 0a2.2 2.2 0 1 0 4.4 0Z";
+}
+// ---- Icons (Material Icons paths, 24×24, Apache 2.0) ----
+const ICONS = {
+  home:"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+  back:"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z",
+  power:"M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z",
+  mic:"M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z",
+  play:"M8 5v14l11-7z",
+  playpause:"M2 5v14l10-7zM14 5h3v14h-3zM19.5 5h3v14h-3z",
+  pause:"M6 19h4V5H6v14zm8-14v14h4V5h-4z",
+  stop:"M6 6h12v12H6z",
+  next:"M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z",
+  prev:"M6 6h2v12H6zm3.5 6l8.5 6V6z",
+  ffwd:"M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z",
+  rew:"M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z",
+  volup:"M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",
+  mute:"M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
+  tv:"M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z",
+  input:"M21 3.01H3c-1.1 0-2 .9-2 2V9h2V4.99h18v14.03H3V15H1v4.01c0 1.1.9 1.98 2 1.98h18c1.1 0 2-.88 2-1.98v-14c0-1.11-.9-2-2-2zM11 16l4-4-4-4v3H1v2h10v3z",
+  guide:"M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+  settings:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+  apps:"M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z",
+  menu:"M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+  search:"M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  star:"M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+  heart:"M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+  light:"M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z",
+  music:"M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
+  video:"M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z",
+  subs:"M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z",
+  person:"M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+  moon:"M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z",
+  plus:"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+  minus:"M19 13H5v-2h14v2z",
+  up:"M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
+  down:"M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z",
+  check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
+  bug:"M20 8h-2.81c-.45-.78-1.07-1.45-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5c-.49 0-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z",
+  claude: starburst(),
+  close:"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+};
+
+// ---- Remote layout: onn 4K Pro remote ----
+// No published source gives this remote's button sizes. Positions and sizes were measured from
+// Sergio's photo as fractions of the remote's width (perspective corrected row by row), then stored
+// here in mm for a 40 mm wide remote. Everything scales with the width the user enters.
+const BASE_W = 40, REMOTE_LEN = 150;
+const BUTTONS = [
+  {id:"power", name:"Power", x:7.4, y:7, w:7.2, h:7.2, shape:"circle", def:{kind:"icon", icon:"power"}},
+  {id:"star", name:"Star (spare)", unused:true, x:32.6, y:7, w:7.2, h:7.2, shape:"circle", def:{kind:"icon", icon:"light"}},
+  {id:"profile", name:"Profile", x:8.3, y:21.9, w:9.5, h:9.5, shape:"circle", def:{kind:"icon", icon:"person"}},
+  {id:"mic", name:"Assistant", x:20, y:18.7, w:9.8, h:9.8, shape:"circle", tone:"dark", def:{kind:"icon", icon:"mic"}},
+  {id:"settings", name:"Settings", x:31.7, y:21.9, w:9.5, h:9.5, shape:"circle", def:{kind:"icon", icon:"settings"}},
+  {id:"ok", name:"OK (centre)", x:20, y:41.1, w:12.9, h:12.9, shape:"circle", def:{kind:"icon", icon:"check"}},
+  {id:"back", name:"Back", x:8.3, y:60.7, w:9.6, h:9.6, shape:"circle", def:{kind:"icon", icon:"back"}},
+  {id:"home", name:"Home", x:20, y:63.7, w:9.8, h:9.8, shape:"circle", tone:"dark", def:{kind:"icon", icon:"home"}},
+  {id:"live", name:"Live TV (opens SodaPlayer)", x:31.7, y:60.7, w:9.6, h:9.6, shape:"circle", def:{kind:"icon", icon:"tv"}},
+  {id:"freetv", name:"Free TV (play / pause)", x:20, y:75.2, w:32.9, h:9.6, shape:"pill", tone:"blue", def:{kind:"both", icon:"playpause", text:"PLAY / PAUSE"}},
+  {id:"vol", name:"Volume rocker", x:8.3, y:93, w:9.6, h:21.8, shape:"pill", def:{kind:"pair", icon:"plus", icon2:"minus"}},
+  {id:"mute", name:"Mute", x:20, y:93, w:7.3, h:7.3, shape:"circle", def:{kind:"icon", icon:"mute"}},
+  {id:"ch", name:"Channel rocker", x:31.7, y:93, w:9.6, h:21.8, shape:"pill", def:{kind:"pair", icon:"bug", icon2:"claude"}},
+  {id:"app1", name:"YouTube button (spare)", unused:true, x:10.9, y:109.6, w:14.9, h:7.7, shape:"pill", def:{kind:"text", text:"PLEX"}},
+  {id:"app2", name:"Netflix button (spare)", unused:true, x:29.1, y:109.6, w:14.9, h:7.7, shape:"pill", def:{kind:"text", text:"KODI"}},
+  {id:"app3", name:"Disney+ button (subtitles)", x:10.9, y:118.6, w:14.9, h:7.7, shape:"pill", def:{kind:"both", icon:"subs", text:"SUBS"}},
+  {id:"app4", name:"Paramount+ button (spare)", unused:true, x:29.1, y:118.6, w:14.9, h:7.7, shape:"pill", def:{kind:"both", icon:"star", text:"FAV"}},
+];
+const DPAD = {x:20, y:41.1, r:16};
+const scaleNow = () => (state.remoteW || BASE_W) / BASE_W;
+function baseSize(id){ const b = btnById(id), k = scaleNow(); return {w: +(b.w*k).toFixed(1), h: +(b.h*k).toFixed(1)}; }
+
+// ---- State ----
+const DOTS = 8, HEAD = 96, MAX_ACROSS = 11; // mm usable across the 12 mm label
+let state = load() || {
+  sel: "ch", remoteW: BASE_W,
+  len: 40, copies: 1, stack: true, flip: false,
+  queue: ["ch", "freetv", "app3"], mapV: 1, // example picks
+  items: Object.fromEntries(BUTTONS.map(b => [b.id, {kind:b.def.kind, icon:b.def.icon||"star", icon2:b.def.icon2||"star", slot:1, text:b.def.text||"", w:b.w, h:b.h, shape:b.shape, invert:false, cut:true, custom:false}]))
+};
+function save(){ try { localStorage.setItem("d30-remote-labels-v4", JSON.stringify(state)); } catch(e){} }
+function load(){ try { const s = JSON.parse(localStorage.getItem("d30-remote-labels-v4")); if (s && s.items && s.items.ch) { if (s.mapV !== 1) { s.queue = s.queue.filter(id => !["star", "live", "app1", "app2", "app4"].includes(id)); s.mapV = 1; } const d3 = s.items.app3; if (d3 && d3.text === "MUSIC") { Object.assign(d3, {kind:"both", icon:"subs", text:"SUBS"}); if (!s.queue.includes("app3")) s.queue.push("app3"); } const f = s.items.freetv; if (f && f.text === "FREE TV") Object.assign(f, {kind:"both", icon:"playpause", text:"PLAY / PAUSE"}); return s; } } catch(e){} return null; }
+const $ = id => document.getElementById(id);
+const btnById = id => BUTTONS.find(b => b.id === id);
+
+// ---- Remote SVG ----
+function drawRemote(){
+  const svg = $("remote"); const NS = "http://www.w3.org/2000/svg";
+  svg.innerHTML = "";
+  const body = document.createElementNS(NS, "rect");
+  Object.entries({x:0, y:0, width:40, height:REMOTE_LEN, rx:6, fill:"var(--remote)", stroke:"var(--remote-edge)", "stroke-width":.4}).forEach(([k,v]) => body.setAttribute(k,v));
+  svg.appendChild(body);
+  const ring = document.createElementNS(NS, "circle");
+  Object.entries({cx:DPAD.x, cy:DPAD.y, r:DPAD.r, fill:"var(--remote-dark)"}).forEach(([k,v]) => ring.setAttribute(k,v));
+  svg.appendChild(ring);
+  for (const b of BUTTONS){
+    const it = state.items[b.id];
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "b" + (b.tone ? " " + b.tone : "") + (state.queue.includes(b.id) ? " has" : "") + (state.sel === b.id ? " sel" : ""));
+    g.setAttribute("role", "button"); g.setAttribute("tabindex", "0"); g.setAttribute("aria-label", b.name);
+    let s;
+    if (b.shape === "circle") { s = document.createElementNS(NS, "circle"); s.setAttribute("cx", b.x); s.setAttribute("cy", b.y); s.setAttribute("r", b.w/2); }
+    else { s = document.createElementNS(NS, "path"); s.setAttribute("d", svgRoundRect(b.x-b.w/2, b.y-b.h/2, b.w, b.h, cornerRadii(b.w, b.h, b.shape))); }
+    s.setAttribute("class", "shape"); g.appendChild(s);
+    const spare = b.unused && !state.queue.includes(b.id);
+    if (spare) {
+      const t = document.createElementNS(NS, "text"); t.setAttribute("class", "lbl"); t.setAttribute("x", b.x); t.setAttribute("y", b.y);
+      t.setAttribute("opacity", ".55"); t.style.fontSize = "2.3px"; t.textContent = "spare"; g.appendChild(t);
+    }
+    else if (it.kind === "pair") {
+      const sz = Math.min(b.w, b.h/2)*0.6;
+      [[it.icon, -b.h/4], [it.icon2, b.h/4]].forEach(([ic, dy]) => {
+        const p = document.createElementNS(NS, "path"); p.setAttribute("d", ICONS[ic] || ICONS.star); p.setAttribute("fill", "var(--remote-btn-ink)");
+        p.setAttribute("transform", `translate(${b.x - sz/2} ${b.y + dy - sz/2}) scale(${sz/24})`); p.style.pointerEvents = "none"; g.appendChild(p);
+      });
+    }
+    if (!spare && (it.kind === "icon" || it.kind === "both") && ICONS[it.icon]) {
+      const p = document.createElementNS(NS, "path"); const sz = Math.min(b.w,b.h)*0.6;
+      p.setAttribute("d", ICONS[it.icon]); p.setAttribute("fill", b.tone ? "var(--remote-dark-ink)" : "var(--remote-btn-ink)");
+      const ox = it.kind === "both" && b.w > b.h*1.4 ? b.x - b.w/2 + b.h*0.6 : b.x;
+      p.setAttribute("transform", `translate(${ox - sz/2} ${b.y - sz/2}) scale(${sz/24})`); p.style.pointerEvents = "none"; g.appendChild(p);
+    }
+    if (!spare && (it.kind === "text" || (it.kind === "both" && b.w > b.h*1.4))) {
+      const t = document.createElementNS(NS, "text"); t.setAttribute("class", "lbl");
+      t.setAttribute("x", it.kind === "both" ? b.x + b.h*0.35 : b.x); t.setAttribute("y", b.y);
+      t.textContent = (it.text || "").split("\n").filter(Boolean).join(" "); g.appendChild(t);
+    }
+    g.addEventListener("click", () => select(b.id));
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(b.id); } });
+    svg.appendChild(g);
+  }
+  const logo = document.createElementNS(NS, "text");
+  Object.entries({x:20, y:137, "text-anchor":"middle", "dominant-baseline":"central", fill:"var(--remote-btn-ink)", "font-size":5, "font-weight":700, "font-family":"var(--f-display)"}).forEach(([k,v]) => logo.setAttribute(k,v));
+  logo.textContent = "onn"; svg.appendChild(logo);
+}
+function select(id){
+  state.sel = id;
+  if (!state.queue.includes(id)) state.queue.push(id);
+  refresh();
+  if (matchMedia("(max-width: 759px)").matches) $("editor").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+// ---- Editor ----
+function buildIconGrid(){
+  const box = $("icons"); box.innerHTML = "";
+  for (const [k, d] of Object.entries(ICONS)){
+    const b = document.createElement("button"); b.type = "button"; b.dataset.icon = k; b.setAttribute("aria-label", k);
+    b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+    b.addEventListener("click", () => { const it = cur(); if (it.kind === "pair" && it.slot === 2) it.icon2 = k; else it.icon = k; if (it.kind === "text") it.kind = "icon"; refresh(); });
+    box.appendChild(b);
+  }
+}
+const cur = () => state.items[state.sel];
+function syncEditor(){
+  const it = cur(), b = btnById(state.sel);
+  $("edTitle").textContent = `2. ${b.name}`;
+  for (const [id,k] of [["kIcon","icon"],["kText","text"],["kBoth","both"],["kPair","pair"]]) $(id).setAttribute("aria-pressed", it.kind === k);
+  $("iconBox").hidden = it.kind === "text"; $("textBox").hidden = it.kind === "icon" || it.kind === "pair";
+  $("slotSeg").hidden = it.kind !== "pair"; it.slot = it.slot || 1;
+  $("slot1").setAttribute("aria-pressed", it.slot === 1); $("slot2").setAttribute("aria-pressed", it.slot === 2);
+  const shown = it.kind === "pair" && it.slot === 2 ? it.icon2 : it.icon;
+  if (document.activeElement !== $("txt")) $("txt").value = it.text;
+  for (const k of ["w","h"]) if (document.activeElement !== $(k)) $(k).value = it[k];
+  $("shape").value = it.shape; $("invert").checked = it.invert; $("cut").checked = it.cut;
+  $("inQueue").checked = state.queue.includes(state.sel);
+  const big = it.shape === "circle" ? it.w > MAX_ACROSS : Math.min(it.w, it.h) > MAX_ACROSS;
+  $("sizeNote").textContent = big ? `This button is wider than the 11 mm the 12 mm label can print, so it prints at 11 mm.` : (it.custom ? "You set this size by hand. Change the remote width to leave it as is." : "Sizes come from your remote width. Editing them here overrides that for this button.");
+  document.querySelectorAll("#icons button").forEach(x => x.setAttribute("aria-pressed", x.dataset.icon === shown && it.kind !== "text"));
+}
+$("kIcon").onclick = () => { cur().kind = "icon"; refresh(); };
+$("kText").onclick = () => { cur().kind = "text"; if (!cur().text) cur().text = btnById(state.sel).name.split(" ")[0].toUpperCase(); refresh(); };
+$("kPair").onclick = () => { const it = cur(); it.kind = "pair"; it.icon2 = it.icon2 || "star"; refresh(); };
+$("slot1").onclick = () => { cur().slot = 1; refresh(); };
+$("slot2").onclick = () => { cur().slot = 2; refresh(); };
+$("kBoth").onclick = () => { cur().kind = "both"; if (!cur().text) cur().text = btnById(state.sel).name.split(" ")[0].toUpperCase(); refresh(); };
+$("txt").oninput = e => { cur().text = e.target.value; refresh(); };
+$("w").oninput = e => { const v = parseFloat(e.target.value); if (v >= 4) { cur().w = v; cur().custom = true; if (cur().shape === "circle") { cur().h = v; } refresh(); } };
+$("h").oninput = e => { const v = parseFloat(e.target.value); if (v >= 4) { cur().h = v; cur().custom = true; if (cur().shape === "circle") { cur().w = v; } refresh(); } };
+$("shape").onchange = e => { cur().shape = e.target.value; if (e.target.value === "circle") cur().h = cur().w; refresh(); };
+$("invert").onchange = e => { cur().invert = e.target.checked; refresh(); };
+$("cut").onchange = e => { cur().cut = e.target.checked; refresh(); };
+$("inQueue").onchange = e => { const q = state.queue; if (e.target.checked) { if (!q.includes(state.sel)) q.push(state.sel); } else state.queue = q.filter(x => x !== state.sel); refresh(); };
+$("remoteW").oninput = e => { const v = parseFloat(e.target.value); if (v >= 30 && v <= 60) { state.remoteW = v; for (const [id, it] of Object.entries(state.items)) if (!it.custom) Object.assign(it, baseSize(id)); refresh(); } };
+$("len").onchange = e => { state.len = +e.target.value; refresh(); };
+$("copies").oninput = e => { state.copies = Math.max(1, Math.min(20, +e.target.value || 1)); save(); };
+$("stack").onchange = e => { state.stack = e.target.checked; refresh(); };
+$("flip").onchange = e => { state.flip = e.target.checked; save(); };
+
+// ---- Rendering a label (horizontal: length × 96 dots) ----
+function footprint(it){ // size along the label, size across, rotated?
+  if (it.shape === "circle" && it.w > MAX_ACROSS) it = {...it, w: MAX_ACROSS, h: MAX_ACROSS};
+  const rot = it.h > MAX_ACROSS && it.w < it.h;
+  return rot ? {along: it.h, across: it.w, rot} : {along: it.w, across: Math.min(it.h, MAX_ACROSS), rot};
+}
+function cornerRadii(w, h, shape){ // [top-left, top-right, bottom-right, bottom-left]
+  const m = Math.min(w, h), r = m/2, s = m*0.12;
+  if (shape === "pill") return [r, r, r, r];
+  if (shape === "domeTop") return [r, r, s, s];
+  if (shape === "domeBottom") return [s, s, r, r];
+  return [m*0.18, m*0.18, m*0.18, m*0.18];
+}
+function svgRoundRect(x, y, w, h, [a, b, c, d]){
+  return `M${x+a} ${y}H${x+w-b}A${b} ${b} 0 0 1 ${x+w} ${y+b}V${y+h-c}A${c} ${c} 0 0 1 ${x+w-c} ${y+h}H${x+d}A${d} ${d} 0 0 1 ${x} ${y+h-d}V${y+a}A${a} ${a} 0 0 1 ${x+a} ${y}Z`;
+}
+function shapePath(ctx, w, h, shape){
+  ctx.beginPath();
+  if (shape === "circle") ctx.ellipse(0, 0, w/2, h/2, 0, 0, Math.PI*2);
+  else ctx.roundRect(-w/2, -h/2, w, h, cornerRadii(w, h, shape));
+}
+function drawIcon(ctx, name, size, cx, cy){
+  const p = new Path2D(ICONS[name] || ICONS.star);
+  ctx.save(); ctx.translate(cx - size/2, cy - size/2); ctx.scale(size/24, size/24); ctx.fill(p); ctx.restore();
+}
+function fitText(ctx, lines, maxW, maxH){
+  let size = maxH / lines.length;
+  for (; size > 6; size -= 0.5){
+    ctx.font = `700 ${size}px "Archivo Narrow", "Arial Narrow", Arial, sans-serif`;
+    const wide = Math.max(...lines.map(l => ctx.measureText(l).width));
+    if (wide <= maxW) break;
+  }
+  return size;
+}
+function drawText(ctx, text, maxW, maxH, cx, cy){
+  const lines = (text || "").split("\n").filter(l => l.length); if (!lines.length) return;
+  const size = fitText(ctx, lines, maxW, maxH);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const lh = size * 0.95, top = cy - lh*(lines.length-1)/2;
+  lines.forEach((l, i) => ctx.fillText(l, cx, top + i*lh + size*0.04));
+}
+function drawSticker(ctx, it, cx, cy){
+  const fp = footprint(it);
+  if (it.shape === "circle" && it.w > MAX_ACROSS) it = {...it, w: MAX_ACROSS, h: MAX_ACROSS};
+  const w = it.w*DOTS, h = Math.min(it.h, fp.rot ? it.h : MAX_ACROSS)*DOTS;
+  ctx.save(); ctx.translate(cx, cy); if (fp.rot) ctx.rotate(-Math.PI/2);
+  shapePath(ctx, w, h, it.shape);
+  if (it.invert) { ctx.fillStyle = "#000"; ctx.fill(); }
+  else if (it.cut) { ctx.lineWidth = 1.5; ctx.strokeStyle = "#000"; ctx.stroke(); }
+  ctx.fillStyle = it.invert ? "#fff" : "#000";
+  const m = Math.min(w, h);
+  if (it.kind === "icon") drawIcon(ctx, it.icon, m*0.66, 0, 0);
+  else if (it.kind === "pair") {
+    const tall = h >= w, isz = Math.min(tall ? w : w/2, tall ? h/2 : h)*0.66, off = (tall ? h : w)/4;
+    drawIcon(ctx, it.icon, isz, tall ? 0 : -off, tall ? -off : 0); drawIcon(ctx, it.icon2, isz, tall ? 0 : off, tall ? off : 0);
+  }
+  else if (it.kind === "text") {
+    const inset = it.shape === "circle" ? 0.68 : 0.8;
+    drawText(ctx, it.text, w*inset, h*(it.shape === "circle" ? 0.5 : 0.56), 0, 0);
+  } else {
+    if (w > h*1.4) { const isz = h*0.6; drawIcon(ctx, it.icon, isz, -w/2 + h*0.55 + isz*0.15, 0); drawText(ctx, it.text, w - h*1.25, h*0.6, h*0.4, 0); }
+    else if (h > w*1.4) { const isz = w*0.6; drawIcon(ctx, it.icon, isz, 0, -h/2 + w*0.6); drawText(ctx, it.text, w*0.75, h - w*1.3, 0, w*0.35); }
+    else { drawIcon(ctx, it.icon, m*0.42, 0, -m*0.14); drawText(ctx, it.text, m*0.6, m*0.22, 0, m*0.24); }
+  }
+  ctx.restore();
+}
+function packLabels(ids){
+  const L = state.len, gap = 1.5, margin = 1.5; const out = []; let curL = null, used = 0;
+  for (const id of ids){
+    const fp = footprint(state.items[id]);
+    const need = fp.along;
+    if (!state.stack || !curL || used + gap + need > L - margin) {
+      curL = {items: [], tooBig: need > L - 2*margin}; out.push(curL); used = margin - gap;
+    }
+    curL.items.push({id, x: used + gap + need/2}); used += gap + need;
+  }
+  // centre the group on each label
+  for (const lab of out){ const last = lab.items[lab.items.length-1]; const end = last.x + footprint(state.items[last.id]).along/2; const shift = (L - end - margin) / 2; lab.items.forEach(i => i.x += shift); }
+  return out;
+}
+function renderLabel(lab, drawFn){
+  const c = document.createElement("canvas"); c.width = Math.round(state.len*DOTS); c.height = HEAD;
+  const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  if (drawFn) drawFn(ctx); else for (const i of lab.items) drawSticker(ctx, state.items[i.id], i.x*DOTS, HEAD/2);
+  threshold(c); return c;
+}
+function threshold(c){
+  const ctx = c.getContext("2d"), img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4){ const v = (d[i]*0.3 + d[i+1]*0.59 + d[i+2]*0.11) < 140 ? 0 : 255; d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+function renderPreview(){
+  const box = $("labels"); box.innerHTML = "";
+  const ids = state.queue.filter(id => state.items[id]);
+  const q = $("queue"); q.innerHTML = "";
+  if (!ids.length) { box.innerHTML = '<p class="empty">Tap a button on the remote to add its label here.</p>'; }
+  for (const id of ids){
+    const ch = document.createElement("span"); ch.className = "chip"; ch.textContent = btnById(id).name;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + btnById(id).name);
+    x.onclick = () => { state.queue = state.queue.filter(z => z !== id); refresh(); };
+    ch.appendChild(x); q.appendChild(ch);
+  }
+  const labs = packLabels(ids); let warn = "";
+  labs.forEach((lab, n) => {
+    const row = document.createElement("div"); row.className = "lab-row";
+    const c = renderLabel(lab); c.style.width = Math.min(state.len * 9, 560) + "px";
+    const s = document.createElement("small"); s.textContent = `Label ${n+1} of ${labs.length} · ${lab.items.map(i => btnById(i.id).name).join(", ")}`;
+    row.append(c, s); box.appendChild(row);
+    if (lab.tooBig) warn = "A sticker is longer than the label. Pick a longer label or make it smaller.";
+  });
+  $("fitWarn").hidden = !warn; $("fitWarn").textContent = warn;
+  $("printBtn").textContent = labs.length ? `Print ${labs.length * state.copies} label${labs.length*state.copies > 1 ? "s" : ""}` : "Print labels";
+  $("printBtn").disabled = !labs.length;
+  return labs;
+}
+function refresh(){
+  $("len").value = state.len; if (document.activeElement !== $("remoteW")) $("remoteW").value = state.remoteW; $("copies").value = state.copies; $("stack").checked = state.stack; $("flip").checked = state.flip;
+  drawRemote(); syncEditor(); renderPreview(); save();
+}
+
+// ---- Size test label: circles of known size ----
+function sizeTest(){
+  const sizes = [7, 8, 9, 10, 11]; const gap = 1; let used = 1, pick = [];
+  for (const s of sizes){ if (used + s + gap <= state.len - 1) { pick.push({s, x: used + s/2}); used += s + gap; } }
+  const shift = (state.len - used) / 2;
+  return renderLabel(null, ctx => {
+    for (const p of pick){
+      ctx.save(); ctx.translate((p.x + shift)*DOTS, HEAD/2);
+      ctx.beginPath(); ctx.arc(0, 0, p.s*DOTS/2, 0, Math.PI*2); ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = '700 22px "Archivo Narrow", Arial, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(p.s, 0, 1);
+      ctx.restore();
+    }
+  });
+}
+
+// ---- Phomemo D30 protocol ----
+// Header sniffed from the Printer Master app (polskafan/phomemo_d30):
+// 1f 11 24 00 | 1b 40 | 1d 76 30 00 <width bytes LE16 = 12> <rows LE16>, then 1-bit rows, MSB first, 1 = black.
+function toPrinterBytes(c){
+  const L = c.width, ctx = c.getContext("2d"), d = ctx.getImageData(0, 0, c.width, c.height).data;
+  const wb = HEAD / 8, out = new Uint8Array(14 + wb*L);
+  out.set([0x1f,0x11,0x24,0x00, 0x1b,0x40, 0x1d,0x76,0x30,0x00, wb & 255, wb >> 8, L & 255, L >> 8]);
+  let o = 14;
+  for (let r = 0; r < L; r++){
+    for (let bx = 0; bx < wb; bx++){
+      let byte = 0;
+      for (let bit = 0; bit < 8; bit++){
+        const col = bx*8 + bit;
+        // rotate the horizontal label 90° so each printer row crosses the label
+        const x = state.flip ? r : L - 1 - r, y = state.flip ? HEAD - 1 - col : col;
+        if (d[(y*c.width + x)*4] < 128) byte |= 0x80 >> bit;
+      }
+      out[o++] = byte;
+    }
+  }
+  return out;
+}
+
+// ---- Web Bluetooth ----
+const SERVICES = [0xff00, 0xffe0, 0xff10, 0xae30, 0xfee7, 0x18f0, "49535343-fe7d-4ae5-8fa9-9fafd205e455", "e7810a71-73ae-499d-8c15-faa9aef0c3f2"];
+let ch = null, dev = null;
+function setState(t, on){ $("btState").textContent = t; $("btState").classList.toggle("on", !!on); }
+function log(t){ $("log").textContent = t; }
+function btProblem(){
+  if (!("bluetooth" in navigator)) return "This browser can't use Bluetooth. Open this page in Chrome on your Android phone, from its web address.";
+  if (!window.isSecureContext) return "Bluetooth needs the page to be opened from an https web address.";
+  return "";
+}
+async function connect(all){
+  const p = btProblem(); if (p) { $("btWarn").textContent = p; $("btWarn").hidden = false; return; }
+  try {
+    setState("Looking for printer…");
+    dev = await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: SERVICES}
+      : {filters: [{namePrefix: "D30"}, {namePrefix: "D3"}, {namePrefix: "Q"}, {services: [0xff00]}], optionalServices: SERVICES});
+    dev.addEventListener("gattserverdisconnected", () => { ch = null; setState("Printer disconnected"); });
+    const server = await dev.gatt.connect();
+    const services = await server.getPrimaryServices();
+    let best = null;
+    for (const s of services){
+      for (const c of await s.getCharacteristics()){
+        if (c.properties.write || c.properties.writeWithoutResponse){
+          if (!best || /ff02/i.test(c.uuid)) best = c;
+        }
+      }
+    }
+    if (!best) throw new Error("No writable channel found on this device.");
+    ch = best; setState("Connected: " + (dev.name || "printer"), true); log("");
+    $("btWarn").hidden = true;
+  } catch(e){
+    setState("Printer not connected");
+    if (e.name === "NotFoundError") log("No printer chosen. Turn the D30 on and try again, or use 'show all devices' in Printer settings.");
+    else if (e.name === "SecurityError") { $("btWarn").textContent = "Bluetooth is blocked here. Open the page from its own web address in Chrome on Android."; $("btWarn").hidden = false; }
+    else log("Couldn't connect: " + e.message);
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function send(bytes){
+  let size = Math.max(20, +$("chunk").value || 128); const pause = Math.max(0, +$("delay").value || 0);
+  for (let i = 0; i < bytes.length; ){
+    const part = bytes.slice(i, i + size);
+    try {
+      if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) await ch.writeValueWithoutResponse(part);
+      else await ch.writeValue(part);
+      i += part.length; if (pause) await sleep(pause);
+    } catch(e){
+      if (size > 20) { size = 20; $("chunk").value = 20; continue; }
+      throw e;
+    }
+  }
+}
+async function printCanvases(list){
+  if (!ch) { await connect(false); if (!ch) return; }
+  $("printBtn").disabled = $("testBtn").disabled = true;
+  try {
+    const total = list.length * state.copies; let n = 0;
+    for (let k = 0; k < state.copies; k++) for (const c of list){
+      n++; log(`Printing label ${n} of ${total}…`);
+      await send(toPrinterBytes(c)); await sleep(1500);
+    }
+    log(`Sent ${total} label${total > 1 ? "s" : ""} to the printer.`);
+  } catch(e){ log("Printing stopped: " + e.message); }
+  finally { $("printBtn").disabled = $("testBtn").disabled = false; }
+}
+$("connectBtn").onclick = () => connect(false);
+$("allDevBtn").onclick = () => connect(true);
+$("printBtn").onclick = () => printCanvases(packLabels(state.queue.filter(id => state.items[id])).map(l => renderLabel(l)));
+$("testBtn").onclick = () => printCanvases([sizeTest()]);
+
+// ---- Start ----
+buildIconGrid();
+const p = btProblem(); if (p) { $("btWarn").textContent = p; $("btWarn").hidden = false; }
+refresh();
+if (document.fonts) document.fonts.ready.then(renderPreview);
+</script>
+
+</body>
+</html>
