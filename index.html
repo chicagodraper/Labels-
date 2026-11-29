@@ -181,6 +181,41 @@ details summary { cursor: pointer; color: var(--muted); font-size: .9rem }
 </div>
 
 <script>
+// Scale + move an SVG path string (uniform scale k, then offset dx, dy)
+function xfPath(d, k, dx, dy){
+  const toks = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+)(?:e-?\d+)?/g); let out = "", cmd = "", i = 0, n = [];
+  const counts = {m:2,l:2,h:1,v:1,c:6,s:4,q:4,t:2,a:7,z:0};
+  while (i < toks.length){
+    if (/[a-zA-Z]/.test(toks[i])) { cmd = toks[i++]; out += cmd; if (cmd.toLowerCase() === "z") continue; }
+    const lc = cmd.toLowerCase(), rel = cmd === lc, cnt = counts[lc]; const v = toks.slice(i, i + cnt).map(Number); i += cnt;
+    let r;
+    if (lc === "h") r = [v[0]*k + (rel ? 0 : dx)];
+    else if (lc === "v") r = [v[0]*k + (rel ? 0 : dy)];
+    else if (lc === "a") r = [v[0]*k, v[1]*k, v[2], v[3], v[4], v[5]*k + (rel ? 0 : dx), v[6]*k + (rel ? 0 : dy)];
+    else r = v.map((x, j) => x*k + (rel ? 0 : (j % 2 ? dy : dx)));
+    out += r.map(x => +x.toFixed(3)).join(" ") + " ";
+    if (lc === "m") cmd = rel ? "l" : "L";
+  }
+  return out;
+}
+const dot = (x, y, r) => `M${x+r} ${y}a${r} ${r} 0 1 0 ${-2*r} 0a${r} ${r} 0 1 0 ${2*r} 0Z`;
+// ChatGPT-style knot: six capsule rings rotated 60° apart (union via nonzero winding)
+function knot(){
+  const ring = (cx, cy, len, wid, rot, rev) => {
+    const pts = [], r = wid/2, half = len/2 - r;
+    for (let k = 0; k <= 12; k++){ const a = -Math.PI/2 + Math.PI*k/12; pts.push([half + r*Math.cos(a), r*Math.sin(a)]); }
+    for (let k = 0; k <= 12; k++){ const a = Math.PI/2 + Math.PI*k/12; pts.push([-half + r*Math.cos(a), r*Math.sin(a)]); }
+    if (rev) pts.reverse();
+    const c = Math.cos(rot), sn = Math.sin(rot);
+    return "M" + pts.map(([x, y]) => (cx + x*c - y*sn).toFixed(2) + " " + (cy + x*sn + y*c).toFixed(2)).join("L") + "Z";
+  };
+  let d = "";
+  for (let i = 0; i < 6; i++){
+    const rot = i*Math.PI/3, ox = 12 + 2.3*Math.cos(rot + Math.PI/2) + 2.1*Math.cos(rot), oy = 12 + 2.3*Math.sin(rot + Math.PI/2) + 2.1*Math.sin(rot);
+    d += ring(ox, oy, 12.6, 6.3, rot, false) + ring(ox, oy, 12.6 - 3.3, 6.3 - 3.3, rot, true);
+  }
+  return d;
+}
 // Claude-style starburst: tapered rays of uneven length around a small hub
 function starburst(){
   const L = [10.5, 8.6, 10, 9.2, 10.6, 8.4, 9.8, 10.4, 8.8, 10.2, 9, 9.6];
@@ -230,8 +265,12 @@ const ICONS = {
   check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   bug:"M20 8h-2.81c-.45-.78-1.07-1.45-1.82-1.96L17 4.41 15.59 3l-2.17 2.17C12.96 5.06 12.49 5 12 5c-.49 0-.96.06-1.41.17L8.41 3 7 4.41l1.62 1.63C7.88 6.55 7.26 7.22 6.81 8H4v2h2.09c-.05.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20V8zm-6 8h-4v-2h4v2zm0-4h-4v-2h4v2z",
   claude: starburst(),
+  gpt: knot(),
   close:"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
 };
+
+ICONS.bug1 = xfPath(ICONS.bug, 0.8, 0, 2.4) + dot(21.2, 12, 1.9);
+ICONS.gpt2 = xfPath(ICONS.gpt, 0.78, -0.3, 2.64) + dot(21.2, 7.8, 1.9) + dot(21.2, 16.2, 1.9);
 
 // ---- Remote layout: onn 4K Pro remote ----
 // No published source gives this remote's button sizes. Positions and sizes were measured from
@@ -252,7 +291,7 @@ const BUTTONS = [
   {id:"vol", name:"Volume rocker", x:8.3, y:93, w:9.6, h:21.8, shape:"pill", def:{kind:"pair", icon:"plus", icon2:"minus"}},
   {id:"mute", name:"Mute", x:20, y:93, w:7.3, h:7.3, shape:"circle", def:{kind:"icon", icon:"mute"}},
   {id:"ch", name:"Channel rocker", x:31.7, y:93, w:9.6, h:21.8, shape:"pill", def:{kind:"pair", icon:"bug", icon2:"claude"}},
-  {id:"app1", name:"YouTube button (spare)", unused:true, x:10.9, y:109.6, w:14.9, h:7.7, shape:"pill", def:{kind:"text", text:"PLEX"}},
+  {id:"app1", name:"YouTube button (bug report / ChatGPT)", x:10.9, y:109.6, w:14.9, h:7.7, shape:"pill", def:{kind:"pair", icon:"bug1", icon2:"gpt2"}},
   {id:"app2", name:"Netflix button (spare)", unused:true, x:29.1, y:109.6, w:14.9, h:7.7, shape:"pill", def:{kind:"text", text:"KODI"}},
   {id:"app3", name:"Disney+ button (subtitles)", x:10.9, y:118.6, w:14.9, h:7.7, shape:"pill", def:{kind:"both", icon:"subs", text:"SUBS"}},
   {id:"app4", name:"Paramount+ button (spare)", unused:true, x:29.1, y:118.6, w:14.9, h:7.7, shape:"pill", def:{kind:"both", icon:"star", text:"FAV"}},
@@ -266,11 +305,12 @@ const DOTS = 8, HEAD = 96, MAX_ACROSS = 11; // mm usable across the 12 mm label
 let state = load() || {
   sel: "ch", remoteW: BASE_W,
   len: 40, copies: 1, stack: true, flip: false,
-  queue: ["ch", "freetv", "app3"], mapV: 1, // example picks
+  queue: ["ch", "freetv", "app3", "app1"], mapV: 2, // example picks
   items: Object.fromEntries(BUTTONS.map(b => [b.id, {kind:b.def.kind, icon:b.def.icon||"star", icon2:b.def.icon2||"star", slot:1, text:b.def.text||"", w:b.w, h:b.h, shape:b.shape, invert:false, cut:true, custom:false}]))
 };
 function save(){ try { localStorage.setItem("d30-remote-labels-v4", JSON.stringify(state)); } catch(e){} }
-function load(){ try { const s = JSON.parse(localStorage.getItem("d30-remote-labels-v4")); if (s && s.items && s.items.ch) { if (s.mapV !== 1) { s.queue = s.queue.filter(id => !["star", "live", "app1", "app2", "app4"].includes(id)); s.mapV = 1; } const d3 = s.items.app3; if (d3 && d3.text === "MUSIC") { Object.assign(d3, {kind:"both", icon:"subs", text:"SUBS"}); if (!s.queue.includes("app3")) s.queue.push("app3"); } const f = s.items.freetv; if (f && f.text === "FREE TV") Object.assign(f, {kind:"both", icon:"playpause", text:"PLAY / PAUSE"}); return s; } } catch(e){} return null; }
+function load(){ try { const s = JSON.parse(localStorage.getItem("d30-remote-labels-v4")); if (s && s.items && s.items.ch) { if (!s.mapV) { s.queue = s.queue.filter(id => !["star", "live", "app1", "app2", "app4"].includes(id)); s.mapV = 1; }
+      if (s.mapV === 1) { Object.assign(s.items.app1, {kind:"pair", icon:"bug1", icon2:"gpt2", slot:1}); if (!s.queue.includes("app1")) s.queue.push("app1"); s.mapV = 2; } const d3 = s.items.app3; if (d3 && d3.text === "MUSIC") { Object.assign(d3, {kind:"both", icon:"subs", text:"SUBS"}); if (!s.queue.includes("app3")) s.queue.push("app3"); } const f = s.items.freetv; if (f && f.text === "FREE TV") Object.assign(f, {kind:"both", icon:"playpause", text:"PLAY / PAUSE"}); return s; } } catch(e){} return null; }
 const $ = id => document.getElementById(id);
 const btnById = id => BUTTONS.find(b => b.id === id);
 
@@ -430,7 +470,7 @@ function drawSticker(ctx, it, cx, cy){
   const m = Math.min(w, h);
   if (it.kind === "icon") drawIcon(ctx, it.icon, m*0.66, 0, 0);
   else if (it.kind === "pair") {
-    const tall = h >= w, isz = Math.min(tall ? w : w/2, tall ? h/2 : h)*0.66, off = (tall ? h : w)/4;
+    const tall = h >= w, isz = Math.min(tall ? w : w/2, tall ? h/2 : h)*(tall ? 0.66 : 0.8), off = (tall ? h : w)/4;
     drawIcon(ctx, it.icon, isz, tall ? 0 : -off, tall ? -off : 0); drawIcon(ctx, it.icon2, isz, tall ? 0 : off, tall ? off : 0);
   }
   else if (it.kind === "text") {
